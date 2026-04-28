@@ -1,0 +1,206 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+// NOTE: No @relation fields — all linkage is done via plain FK columns.
+//       Joins are performed manually in service layer using separate queries.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  super_admin
+  staff
+  volunteer
+  donor
+}
+
+enum TreeStatus {
+  not_planted
+  planted
+  growing
+  needs_water
+  healthy
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  completed
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+}
+
+enum DonationStatus {
+  pending
+  success
+  failed
+}
+
+enum CampaignStatus {
+  active
+  completed
+  paused
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  password     String
+  role         Role     @default(donor)
+  phone        String?
+  avatar       String?
+  region       String?
+  isActive     Boolean  @default(true)
+  refreshToken String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Tree {
+  id          String     @id @default(uuid())
+  name        String
+  species     String?
+  status      TreeStatus @default(not_planted)
+  lat         Float?
+  lng         Float?
+  address     String?
+  heightCm    Int        @default(0)
+  campaignId  String?    // FK → campaigns.id (no Prisma relation)
+  volunteerId String?    // FK → users.id      (no Prisma relation)
+  donorId     String?    // FK → users.id      (no Prisma relation)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("trees")
+}
+
+model TreeImage {
+  id        String   @id @default(uuid())
+  treeId    String   // FK → trees.id (no Prisma relation)
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+
+  @@map("tree_images")
+}
+
+model GrowthLog {
+  id         String   @id @default(uuid())
+  treeId     String   // FK → trees.id (no Prisma relation)
+  loggedById String   // FK → users.id (no Prisma relation)
+  heightCm   Int
+  note       String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@map("growth_logs")
+}
+
+model Task {
+  id           String       @id @default(uuid())
+  title        String
+  description  String?      @db.Text
+  status       TaskStatus   @default(pending)
+  priority     TaskPriority @default(medium)
+  dueDate      DateTime?
+  treeId       String?      // FK → trees.id      (no Prisma relation)
+  volunteerId  String?      // FK → users.id      (no Prisma relation)
+  assignedById String?      // FK → users.id      (no Prisma relation)
+  campaignId   String?      // FK → campaigns.id  (no Prisma relation)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("tasks")
+}
+
+model Donation {
+  id         String         @id @default(uuid())
+  donorId    String         // FK → users.id (no Prisma relation)
+  amount     Float
+  currency   String         @default("INR")
+  status     DonationStatus @default(pending)
+  paymentRef String?        @unique
+  treeCount  Int            @default(1)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@map("donations")
+}
+
+model DonationTree {
+  id         String   @id @default(uuid())
+  donationId String   // FK → donations.id (no Prisma relation)
+  treeId     String   // FK → trees.id     (no Prisma relation)
+  createdAt  DateTime @default(now())
+
+  @@unique([donationId, treeId])
+  @@map("donation_trees")
+}
+
+model Campaign {
+  id          String         @id @default(uuid())
+  name        String
+  description String?        @db.Text
+  target      Int            @default(100)
+  planted     Int            @default(0)
+  status      CampaignStatus @default(active)
+  startDate   DateTime?
+  endDate     DateTime?
+  imageUrl    String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("campaigns")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   // FK → users.id (no Prisma relation)
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  type      String   @default("info") // info | warning | success | error
+  link      String?
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  donorId   String   // FK → users.id  (no Prisma relation)
+  treeId    String?  // FK → trees.id  (no Prisma relation)
+  rating    Int      // 1-5
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@map("feedback")
+}
+
+model CmsSection {
+  id        String   @id @default(uuid())
+  section   String   @unique // hero | about | stats | cta | banner
+  title     String?
+  subtitle  String?  @db.Text
+  content   String?  @db.Text
+  imageUrl  String?
+  isVisible Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("cms_sections")
+}

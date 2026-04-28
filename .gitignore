@@ -1,0 +1,58 @@
+# Dependencies
+**/node_modules/
+**/.pnp
+**/.pnp.*
+**/.yarn/*
+!**/.yarn/patches
+!**/.yarn/plugins
+!**/.yarn/releases
+!**/.yarn/versions
+
+# Build output
+**/dist/
+**/build/
+**/.vite/
+**/.next/
+**/out/
+
+# Logs
+*.log
+**/logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files
+**/.env
+**/.env.local
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+!**/.env.example
+
+# Prisma / local database files
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Uploads
+**/uploads/*
+!**/uploads/.gitkeep
+
+# Testing
+**/coverage/
+**/.nyc_output/
+
+# OS / editor files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+.vscode/
+.idea/
+*.swp
+*.pem
