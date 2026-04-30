@@ -28,6 +28,24 @@ const PAYMENT_METHODS = [
 
 const PRESET_COUNTS = [1, 2, 5, 10, 25];
 
+const inputBase = {
+  width: '100%', padding: '11px 14px', borderRadius: 10, fontSize: '0.88rem',
+  color: '#fff', background: 'rgba(34,197,94,0.04)',
+  border: '1px solid rgba(34,197,94,0.15)', outline: 'none',
+  boxSizing: 'border-box', fontFamily: "'Inter', sans-serif",
+  transition: 'border-color 0.2s',
+};
+const errStyle = { fontSize: '0.7rem', color: '#f87171', marginTop: 4 };
+const labelStyle = { fontSize: '0.68rem', fontWeight: 700, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.1em', display: 'block', marginBottom: 6 };
+
+const Field = ({ label, error, children }) => (
+  <div style={{ marginBottom: 14 }}>
+    {label && <label style={labelStyle}>{label}</label>}
+    {children}
+    {error && <div style={errStyle}>⚠️ {error}</div>}
+  </div>
+);
+
 export default function DonatePage() {
   const [step, setStep]             = useState(1); // 1 = choose, 2 = details, 3 = payment, 4 = success
   const [treeType, setTreeType]     = useState(null);
@@ -104,24 +122,6 @@ export default function DonatePage() {
     setStep(4);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const inputBase = {
-    width: '100%', padding: '11px 14px', borderRadius: 10, fontSize: '0.88rem',
-    color: '#fff', background: 'rgba(34,197,94,0.04)',
-    border: '1px solid rgba(34,197,94,0.15)', outline: 'none',
-    boxSizing: 'border-box', fontFamily: "'Inter', sans-serif",
-    transition: 'border-color 0.2s',
-  };
-  const errStyle = { fontSize: '0.7rem', color: '#f87171', marginTop: 4 };
-  const labelStyle = { fontSize: '0.68rem', fontWeight: 700, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.1em', display: 'block', marginBottom: 6 };
-
-  const Field = ({ label, error, children }) => (
-    <div style={{ marginBottom: 14 }}>
-      {label && <label style={labelStyle}>{label}</label>}
-      {children}
-      {error && <div style={errStyle}>⚠️ {error}</div>}
-    </div>
-  );
 
   return (
     <div style={{

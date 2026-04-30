@@ -33,25 +33,29 @@ export default function Modal({ open, onClose, title, children, footer, size = '
               backdropFilter: 'blur(8px)',
             }}
           />
-          {/* Dialog */}
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              position: 'fixed', zIndex: 2001,
-              top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-              width: `min(${sizes[size] || 560}px, calc(100vw - 32px))`,
-              maxHeight: 'calc(100vh - 48px)',
-              display: 'flex', flexDirection: 'column',
-              background: '#071209',
-              border: '1px solid rgba(34,197,94,0.18)',
-              borderRadius: 20,
-              boxShadow: '0 32px 80px rgba(0,0,0,0.65)',
-              overflow: 'hidden',
-            }}
-          >
+          {/* Dialog Wrapper */}
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 2001,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            pointerEvents: 'none', padding: '24px'
+          }}>
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.96 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                pointerEvents: 'auto',
+                width: '100%', maxWidth: sizes[size] || 560,
+                maxHeight: '100%',
+                display: 'flex', flexDirection: 'column',
+                background: '#071209',
+                border: '1px solid rgba(34,197,94,0.18)',
+                borderRadius: 20,
+                boxShadow: '0 32px 80px rgba(0,0,0,0.65)',
+                overflow: 'hidden',
+              }}
+            >
             {/* Header */}
             <div style={{
               padding: '18px 22px',
@@ -94,7 +98,8 @@ export default function Modal({ open, onClose, title, children, footer, size = '
                 {footer}
               </div>
             )}
-          </motion.div>
+            </motion.div>
+          </div>
         </>
       )}
     </AnimatePresence>

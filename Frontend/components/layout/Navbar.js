@@ -6,11 +6,8 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 
 const navLinks = [
-  { label: 'Home',      href: '/' },
-  { label: 'About',     href: '/about' },
-  { label: 'Services',  href: '/services' },
-  { label: 'Campaigns', href: '/campaigns' },
-  { label: 'Contact',   href: '/contact' },
+  { label: 'Login',     href: '/login' },
+  { label: 'Sign Up',   href: '/signup' },
 ];
 
 export default function Navbar() {

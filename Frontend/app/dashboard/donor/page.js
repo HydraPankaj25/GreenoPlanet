@@ -1,43 +1,43 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import DashboardShell from '@/components/dashboard/DashboardShell';
-
-const myTrees = [
-  { id: 'TRE-0921', name: 'Neem Tree',   status: 'healthy',     height: 142, planted: '10 Jan 2024', location: 'Jaipur, RJ',    volunteer: 'Aarav Kumar',  lastUpdate: '2 days ago', icon: '🌿' },
-  { id: 'TRE-0917', name: 'Gulmohar',    status: 'healthy',     height: 176, planted: '22 Jan 2024', location: 'Hyderabad, TS', volunteer: 'Sanjay Rawat', lastUpdate: '5 days ago', icon: '🌸' },
-  { id: 'TRE-0904', name: 'Banyan Tree', status: 'growing',     height: 63,  planted: '05 Mar 2024', location: 'Bhopal, MP',    volunteer: 'Aarav Kumar',  lastUpdate: '1 week ago', icon: '🌳' },
-  { id: 'TRE-0899', name: 'Peepal Tree', status: 'needs_water', height: 45,  planted: '18 Mar 2024', location: 'Varanasi, UP',  volunteer: 'Vikram Patel', lastUpdate: '3 days ago', icon: '🍃' },
-  { id: 'TRE-0887', name: 'Mango Tree',  status: 'planted',     height: 18,  planted: '01 Apr 2024', location: 'Nashik, MH',    volunteer: 'Sanjay Rawat', lastUpdate: 'Yesterday',  icon: '🥭' },
-];
-
-const recentDonations = [
-  { id: 'DON-8820', amount: 5000,  trees: 5, date: '10 Apr 2024', status: 'success' },
-  { id: 'DON-8715', amount: 2500,  trees: 2, date: '18 Mar 2024', status: 'success' },
-  { id: 'DON-8601', amount: 10000, trees: 10, date: '22 Jan 2024', status: 'success' },
-];
 
 const statusCfg = {
   healthy:     { label: 'Healthy',     color: '#22c55e', bg: 'rgba(34,197,94,0.12)' },
   growing:     { label: 'Growing',     color: '#84cc16', bg: 'rgba(132,204,22,0.12)' },
   planted:     { label: 'Just Planted',color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
   needs_water: { label: 'Needs Water', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+  not_planted: { label: 'Not Planted', color: '#9ca3af', bg: 'rgba(156,163,175,0.12)' }
 };
 
-const activities = [
-  { icon: '📸', text: 'New growth photo added for Neem Tree',   time: '2h ago',  color: '#22c55e' },
-  { icon: '💧', text: 'Gulmohar was watered by Sanjay Rawat',  time: '1d ago',  color: '#3b82f6' },
-  { icon: '📏', text: 'Banyan Tree height updated to 63 cm',    time: '3d ago',  color: '#a78bfa' },
-  { icon: '⚠️', text: 'Peepal Tree needs urgent watering',      time: '3d ago',  color: '#f59e0b' },
-  { icon: '🌱', text: 'Mango Tree successfully planted!',        time: '5d ago',  color: '#4ade80' },
-];
-
 export default function DonorDashboard() {
-  const totalTrees    = myTrees.length;
-  const totalDonated  = recentDonations.reduce((a, d) => a + d.amount, 0);
-  const co2Saved      = (totalTrees * 21).toFixed(0);   // ~21 kg CO₂/tree/year
-  const healthyTrees  = myTrees.filter((t) => t.status === 'healthy').length;
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('http://localhost:5000/api/dashboards/donor', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.success) setData(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
+
+  if (loading) return <DashboardShell role="donor" pageTitle="Loading..."><div style={{ padding: '2rem', color: '#fff' }}>Loading...</div></DashboardShell>;
+
+  const { kpis, myTrees = [], recentDonations = [], activities = [] } = data || {};
 
   return (
     <DashboardShell
@@ -63,7 +63,7 @@ export default function DonorDashboard() {
             Good evening, Priya! 🌿
           </h1>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(255,255,255,0.5)' }}>
-            Your {totalTrees} trees are growing across India. Thank you for making a difference.
+            Your {kpis?.totalTrees || 0} trees are growing across India. Thank you for making a difference.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -87,10 +87,10 @@ export default function DonorDashboard() {
       {/* KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%,170px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { l: 'Trees Funded',    v: totalTrees,       unit: '',       color: '#4ade80', icon: '🌳', href: '/dashboard/donor/my-trees'  },
-          { l: 'Total Donated',   v: `₹${totalDonated.toLocaleString()}`, unit: '', color: '#fbbf24', icon: '💰', href: '/dashboard/donor/donations' },
-          { l: 'Healthy Trees',   v: healthyTrees,     unit: '',       color: '#22c55e', icon: '✅', href: '/dashboard/donor/my-trees'  },
-          { l: 'CO₂ Offset',      v: co2Saved,         unit: ' kg',   color: '#34d399', icon: '🌍', href: '/dashboard/donor/impact'    },
+          { l: 'Trees Funded',    v: kpis?.totalTrees || 0,       unit: '',       color: '#4ade80', icon: '🌳', href: '/dashboard/donor/my-trees'  },
+          { l: 'Total Donated',   v: `₹${(kpis?.totalDonated || 0).toLocaleString()}`, unit: '', color: '#fbbf24', icon: '💰', href: '/dashboard/donor/donations' },
+          { l: 'Healthy Trees',   v: kpis?.healthyTrees || 0,     unit: '',       color: '#22c55e', icon: '✅', href: '/dashboard/donor/my-trees'  },
+          { l: 'CO₂ Offset',      v: kpis?.co2Saved || 0,         unit: ' kg',   color: '#34d399', icon: '🌍', href: '/dashboard/donor/impact'    },
         ].map((s, i) => (
           <motion.div key={s.l} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>
             <Link href={s.href} style={{ textDecoration: 'none' }}>
@@ -132,18 +132,19 @@ export default function DonorDashboard() {
                 <button style={{ fontSize: '0.75rem', color: '#4ade80', background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.15)', padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontWeight: 700 }}>View all →</button>
               </Link>
             </div>
+            {myTrees.length === 0 && <div style={{ padding: '16px', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>No trees planted yet.</div>}
             {myTrees.slice(0, 4).map((t) => {
               const sc = statusCfg[t.status] || statusCfg.planted;
               return (
                 <div key={t.id} style={{ padding: '12px 16px', borderBottom: '1px solid rgba(34,197,94,0.04)', display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 22 }}>{t.icon}</span>
+                  <span style={{ fontSize: 22 }}>🌿</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, color: '#fff', fontSize: '0.85rem' }}>{t.name}</div>
-                    <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>📍 {t.location}</div>
+                    <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>📍 {t.address || t.region || 'India'}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: 9999, background: sc.bg, color: sc.color }}>{sc.label}</span>
-                    <div style={{ fontSize: '0.62rem', color: '#4ade80', fontWeight: 700, marginTop: 3 }}>{t.height} cm</div>
+                    <div style={{ fontSize: '0.62rem', color: '#4ade80', fontWeight: 700, marginTop: 3 }}>{t.heightCm} cm</div>
                   </div>
                 </div>
               );
@@ -160,12 +161,13 @@ export default function DonorDashboard() {
                 <div style={{ fontFamily: "'Outfit',sans-serif", fontWeight: 700, fontSize: '0.9rem', color: '#fff' }}>⚡ Recent Activity</div>
                 <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#4ade80', letterSpacing: '0.1em', background: 'rgba(34,197,94,0.1)', padding: '2px 8px', borderRadius: 9999 }}>● LIVE</span>
               </div>
+              {activities.length === 0 && <div style={{ padding: '16px', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>No recent activity.</div>}
               {activities.map((a, i) => (
                 <div key={i} style={{ padding: '11px 16px', borderBottom: '1px solid rgba(34,197,94,0.04)', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                   <div style={{ width: 32, height: 32, borderRadius: 9, background: `${a.color}14`, border: `1px solid ${a.color}30`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>{a.icon}</div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: '0.78rem', color: 'rgba(255,255,255,0.75)', lineHeight: 1.4 }}>{a.text}</p>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.62rem', color: 'rgba(255,255,255,0.3)' }}>{a.time}</p>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.62rem', color: 'rgba(255,255,255,0.3)' }}>{new Date(a.time).toLocaleDateString()}</p>
                   </div>
                 </div>
               ))}
@@ -181,11 +183,12 @@ export default function DonorDashboard() {
                   <button style={{ fontSize: '0.72rem', color: '#4ade80', background: 'none', border: 'none', cursor: 'pointer' }}>View all →</button>
                 </Link>
               </div>
+              {recentDonations.length === 0 && <div style={{ padding: '16px', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>No recent donations.</div>}
               {recentDonations.map((d) => (
                 <div key={d.id} style={{ padding: '12px 16px', borderBottom: '1px solid rgba(34,197,94,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ fontWeight: 600, color: '#fbbf24', fontSize: '0.9rem' }}>₹{d.amount.toLocaleString()}</div>
-                    <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>🌳 {d.trees} trees · {d.date}</div>
+                    <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.35)', marginTop: 1 }}>🌳 {d.treeCount} trees · {new Date(d.createdAt).toLocaleDateString()}</div>
                   </div>
                   <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '3px 9px', borderRadius: 9999, background: 'rgba(34,197,94,0.12)', color: '#4ade80' }}>✅ Success</span>
                 </div>

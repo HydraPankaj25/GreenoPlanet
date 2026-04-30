@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import DashboardShell from '@/components/dashboard/DashboardShell';
@@ -57,9 +57,33 @@ const cardHead = { padding: '1rem 1.25rem', borderBottom: '1px solid rgba(34,197
 /* ── Component ─────────────────────────────────────────────── */
 export default function StaffDashboard() {
   const [volFilter, setVolFilter] = useState('all');
-  const activeVols   = volunteers.filter(v => v.status === 'active').length;
-  const totalTrees   = volunteers.reduce((a, v) => a + v.trees, 0);
-  const unassigned   = openTasks.filter(t => !t.assigned).length;
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('http://localhost:5000/api/dashboards/admin', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.success) setData(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
+
+  if (loading) return <DashboardShell role="staff" pageTitle="Loading..."><div style={{ padding: '2rem', color: '#fff' }}>Loading...</div></DashboardShell>;
+
+  const overview = data?.overview || {};
+  const activeVols   = overview.usersByRole?.volunteer || 0;
+  const totalTrees   = overview.totalTrees || 0;
+  const unassigned   = openTasks.filter(t => !t.assigned).length; // fallback to mock for now
   const shownVols    = volFilter === 'all' ? volunteers : volunteers.filter(v => v.status === volFilter);
 
   return (
@@ -105,11 +129,11 @@ export default function StaffDashboard() {
       {/* ── KPI Cards ───────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%,165px),1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         {[
-          { l: 'Total Volunteers', v: volunteers.length, icon: '👷', color: '#60a5fa' },
+          { l: 'Total Volunteers', v: overview.usersByRole?.volunteer || 0, icon: '👷', color: '#60a5fa' },
           { l: 'Active Now',       v: activeVols,         icon: '✅', color: '#4ade80' },
-          { l: 'Trees Planted',    v: totalTrees,         icon: '🌳', color: '#22c55e' },
-          { l: 'Open Tasks',       v: openTasks.length,   icon: '📋', color: '#f59e0b' },
-          { l: 'Campaigns',        v: campaigns.length,   icon: '📣', color: '#a78bfa' },
+          { l: 'Trees Planted',    v: totalTrees.toLocaleString(), icon: '🌳', color: '#22c55e' },
+          { l: 'Open Tasks',       v: overview.totalTasks || openTasks.length,   icon: '📋', color: '#f59e0b' },
+          { l: 'Campaigns',        v: overview.totalCampaigns || campaigns.length,   icon: '📣', color: '#a78bfa' },
         ].map((s, i) => (
           <motion.div key={s.l} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
             <div style={{ padding: '1.1rem 1.25rem', borderRadius: 16, background: '#071209', border: '1px solid rgba(34,197,94,0.10)', height: '100%', boxSizing: 'border-box', transition: 'border-color 0.2s, transform 0.2s' }}

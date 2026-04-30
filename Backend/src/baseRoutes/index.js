@@ -10,6 +10,7 @@ const notificationRouter = require('../controllers/notification/router');
 const feedbackRouter     = require('../controllers/feedback/router');
 const cmsRouter          = require('../controllers/cms/router');
 const analyticsRouter    = require('../controllers/analytics/router');
+const dashboardRouter    = require('../controllers/dashboard/router');
 
 const router = Router();
 
@@ -23,6 +24,7 @@ router.use('/notifications', notificationRouter);
 router.use('/feedback',      feedbackRouter);
 router.use('/cms',           cmsRouter);
 router.use('/analytics',     analyticsRouter);
+router.use('/dashboards',    dashboardRouter);
 
 // Health check
 router.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));

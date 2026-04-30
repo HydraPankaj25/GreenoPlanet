@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 
@@ -87,6 +88,51 @@ function AnimCard({ children, delay = 0, style = {} }) {
 }
 
 export default function SuperAdminDashboard() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('http://localhost:5000/api/dashboards/admin', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.success) setData(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
+
+  if (loading) return <DashboardShell role="super-admin" pageTitle="Loading..."><div style={{ padding: '2rem', color: '#fff' }}>Loading...</div></DashboardShell>;
+
+  const overview = data?.overview || {};
+  const fetchedDonations = data?.recentDonations || [];
+  
+  // Override KPIs with real data
+  const dynamicKpis = [
+    { label: 'Total Donations', value: `₹${(overview.totalDonations?.amount || 0).toLocaleString()}`, change: 'Real-time', up: true, icon: '💰', color: '#f59e0b', sub: `${overview.totalDonations?.count || 0} donations` },
+    { label: 'Trees Planted', value: (overview.totalTrees || 0).toLocaleString(), change: 'Real-time', up: true, icon: '🌳', color: '#22c55e', sub: 'this season' },
+    { label: 'Active Campaigns', value: overview.totalCampaigns || 0, change: 'Real-time', up: true, icon: '📣', color: '#3b82f6', sub: 'running now' },
+    { label: 'Total Users', value: overview.totalUsers || 0, change: 'Real-time', up: true, icon: '💎', color: '#a78bfa', sub: 'all time' },
+  ];
+
+  // Dynamic tree stats
+  const dynamicTreeStats = [
+    { label: 'Healthy', count: overview.treesByStatus?.healthy || 0, pct: Math.round(((overview.treesByStatus?.healthy || 0)/(overview.totalTrees || 1))*100), color: '#22c55e' },
+    { label: 'Growing', count: overview.treesByStatus?.growing || 0, pct: Math.round(((overview.treesByStatus?.growing || 0)/(overview.totalTrees || 1))*100), color: '#4ade80' },
+    { label: 'Planted', count: overview.treesByStatus?.planted || 0, pct: Math.round(((overview.treesByStatus?.planted || 0)/(overview.totalTrees || 1))*100), color: '#84cc16' },
+    { label: 'Needs Water', count: overview.treesByStatus?.needs_water || 0, pct: Math.round(((overview.treesByStatus?.needs_water || 0)/(overview.totalTrees || 1))*100), color: '#f59e0b' },
+  ].filter(t => t.count > 0);
+
+  // Users overview
+  const userRoles = overview.usersByRole || {};
+
   return (
     <DashboardShell
       role="super-admin"
@@ -129,7 +175,7 @@ export default function SuperAdminDashboard() {
               background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)',
               textAlign: 'center',
             }}>
-              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#4ade80', fontFamily: "'Outfit', sans-serif" }}>50K+</div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#4ade80', fontFamily: "'Outfit', sans-serif" }}>{(overview.totalTrees || 0).toLocaleString()}</div>
               <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.4)', letterSpacing: '0.1em', fontWeight: 700 }}>TREES ALL-TIME</div>
             </div>
             <div style={{
@@ -137,7 +183,7 @@ export default function SuperAdminDashboard() {
               background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)',
               textAlign: 'center',
             }}>
-              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fbbf24', fontFamily: "'Outfit', sans-serif" }}>₹48L+</div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fbbf24', fontFamily: "'Outfit', sans-serif" }}>₹{(overview.totalDonations?.amount || 0).toLocaleString()}</div>
               <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.4)', letterSpacing: '0.1em', fontWeight: 700 }}>TOTAL RAISED</div>
             </div>
           </div>
@@ -151,7 +197,7 @@ export default function SuperAdminDashboard() {
         gap: 'clamp(0.75rem, 2vw, 1rem)',
         marginBottom: 'clamp(1.25rem, 3vw, 1.75rem)',
       }}>
-        {kpis.map((kpi, i) => (
+        {dynamicKpis.map((kpi, i) => (
           <AnimCard key={kpi.label} delay={0.05 + i * 0.05}>
             <div style={{
               padding: '1.25rem', borderRadius: 16,
@@ -246,11 +292,12 @@ export default function SuperAdminDashboard() {
         <AnimCard delay={0.4}>
           <div style={{ padding: '1.5rem', borderRadius: 16, background: '#071209', border: '1px solid rgba(34,197,94,0.10)', height: '100%' }}>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: '0.95rem', color: '#fff', marginBottom: 4 }}>Tree Status</div>
-            <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.35)', marginBottom: '1.25rem' }}>Distribution across 3,812 trees</div>
+            <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.35)', marginBottom: '1.25rem' }}>Distribution across {overview.totalTrees || 0} trees</div>
 
             {/* Progress bars */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {treeStats.map((ts, i) => (
+              {dynamicTreeStats.length === 0 && <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)' }}>No trees planted yet.</div>}
+              {dynamicTreeStats.map((ts, i) => (
                 <div key={ts.label}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -341,7 +388,8 @@ export default function SuperAdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {recentDonations.map((d, i) => (
+                  {fetchedDonations.length === 0 && <tr><td colSpan="6" style={{ padding: '16px', textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>No recent donations.</td></tr>}
+                  {fetchedDonations.map((d, i) => (
                     <tr key={d.id} style={{ borderBottom: '1px solid rgba(34,197,94,0.04)', transition: 'background 0.15s' }}
                       onMouseOver={(e) => e.currentTarget.style.background = 'rgba(34,197,94,0.04)'}
                       onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}
@@ -353,15 +401,15 @@ export default function SuperAdminDashboard() {
                             background: `hsl(${i * 60},55%,30%)`,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontSize: '0.62rem', fontWeight: 700, color: '#fff',
-                          }}>{d.avatar}</div>
-                          <span style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>{d.donor}</span>
+                          }}>{d.donor?.name?.charAt(0) || 'D'}</div>
+                          <span style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>{d.donor?.name || 'Anonymous Donor'}</span>
                         </div>
                       </td>
-                      <td style={{ padding: '10px 10px', color: 'rgba(255,255,255,0.35)', whiteSpace: 'nowrap' }}>{d.id}</td>
-                      <td style={{ padding: '10px 10px', fontWeight: 700, color: '#fbbf24', whiteSpace: 'nowrap' }}>{d.amount}</td>
-                      <td style={{ padding: '10px 10px', color: '#4ade80', fontWeight: 600 }}>🌳 {d.trees}</td>
+                      <td style={{ padding: '10px 10px', color: 'rgba(255,255,255,0.35)', whiteSpace: 'nowrap', fontSize: '0.6rem' }}>{d.id.slice(0,8)}...</td>
+                      <td style={{ padding: '10px 10px', fontWeight: 700, color: '#fbbf24', whiteSpace: 'nowrap' }}>₹{d.amount.toLocaleString()}</td>
+                      <td style={{ padding: '10px 10px', color: '#4ade80', fontWeight: 600 }}>🌳 {d.treeCount}</td>
                       <td style={{ padding: '10px 10px' }}><Badge status={d.status} /></td>
-                      <td style={{ padding: '10px 10px', color: 'rgba(255,255,255,0.3)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>{d.time}</td>
+                      <td style={{ padding: '10px 10px', color: 'rgba(255,255,255,0.3)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>{new Date(d.createdAt).toLocaleDateString()}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -442,10 +490,10 @@ export default function SuperAdminDashboard() {
             gap: 12,
           }}>
             {[
-              { role: 'Super Admin', count: 2,   icon: '🛠️', color: '#f59e0b', badge: 'Full Control' },
-              { role: 'Staff',       count: 18,  icon: '🧑‍💼', color: '#3b82f6', badge: 'Operations' },
-              { role: 'Volunteers',  count: 284, icon: '👷', color: '#22c55e', badge: 'On Field' },
-              { role: 'Donors',      count: 1247,icon: '💰', color: '#a78bfa', badge: 'Active' },
+              { role: 'Super Admin', count: userRoles['super_admin'] || 0,   icon: '🛠️', color: '#f59e0b', badge: 'Full Control' },
+              { role: 'Staff',       count: userRoles['staff'] || 0,  icon: '🧑‍💼', color: '#3b82f6', badge: 'Operations' },
+              { role: 'Volunteers',  count: userRoles['volunteer'] || 0, icon: '👷', color: '#22c55e', badge: 'On Field' },
+              { role: 'Donors',      count: userRoles['donor'] || 0,icon: '💰', color: '#a78bfa', badge: 'Active' },
             ].map((u) => (
               <div key={u.role} style={{
                 padding: '1rem 1.25rem', borderRadius: 12,
